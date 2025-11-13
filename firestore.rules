@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow unauthenticated users to CREATE parent observation requests (public form)
+    match /parent_observation_requests/{requestId} {
+      allow create: if
+        // basic validation for public form fields (do not require createdAt because serverTimestamp may be used)
+        request.resource.data.parentName is string && request.resource.data.parentName.size() >= 3
+        && request.resource.data.parentPhone is string && request.resource.data.parentPhone.size() >= 8
+        && request.resource.data.students is list && request.resource.data.students.size() > 0
+        && request.resource.data.status is string;
+
+      // only authenticated staff may read/update/delete
+      allow read, update, delete: if request.auth != null;
+    }
+
+    // Allow unauthenticated users to READ subjects (for public parent observation request form)
+    // This allows parents to see available subjects when submitting a request
+    match /subjects/{subjectId} {
+      allow read: if true; // Allow public read access
+      // Only authenticated users can write (create/update/delete)
+      allow write: if request.auth != null;
+    }
+
+    // Default: require authentication for all other reads/writes
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

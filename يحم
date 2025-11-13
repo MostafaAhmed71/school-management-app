@@ -1,0 +1,627 @@
+import 'dart:html' as html;
+import 'dart:async';
+import '../models/student_observation_report_model.dart';
+import '../utils/helpers.dart';
+import 'web_template_loader.dart';
+
+/// خدمة تصدير احترافية لتقارير ملاحظات الطلاب مع تصميم محسن بالكامل وقابلية صيانة عالية
+class StudentObservationExportService {
+  // --- نظام التصميم الموحد (Theme) ---
+  // تم الوصول للمتغيرات مباشرة عبر اسم الفئة _ReportTheme
+
+  /// تصدير تقرير ملاحظة الطالب بتصميم احترافي
+  static Future<void> exportStudentObservationReportProfessionally(
+    StudentObservationReportModel report,
+  ) async {
+    try {
+      // طباعة معلومات التقرير قبل التصدير
+      print('═══════════════════════════════════════════════════════');
+      print('📤 تصدير تقرير ملاحظة الطالب:');
+      print('  - اسم الطالب: ${report.studentName}');
+      print('  - الصف: ${report.grade ?? "null"}');
+      print('  - الفصل: ${report.section ?? "null"}');
+      print(
+          '  - المرحلة التعليمية: ${report.educationLevel?.toString().split('.').last ?? "null"}');
+
+      // عرض اسم الصف الكامل إذا كان متوفراً
+      if (report.grade != null && report.educationLevel != null) {
+        final gradeArabic =
+            Helpers.getGradeArabic(report.grade!, report.educationLevel!);
+        print('  - اسم الصف الكامل: $gradeArabic');
+      }
+
+      print(
+          '  - عدد الملاحظات المكتملة: ${report.completedObservations.length}');
+      for (var i = 0; i < report.completedObservations.length; i++) {
+        final obs = report.completedObservations.toList()[i];
+        print(
+            '  - معلم ${i + 1}: ${obs.teacherName}, مادة: ${obs.subject}, جوال: ${obs.phoneNumber ?? "null"}');
+      }
+      print('═══════════════════════════════════════════════════════');
+
+      final observations = report.completedObservations.toList();
+
+      // استخدام حجم ثابت للقالب (A4 size)
+      final canvas = html.CanvasElement(
+        width: _ReportTheme.pageWidth,
+        height: _ReportTheme.pageHeight,
+      );
+      final ctx = canvas.context2D;
+
+      await _loadTemplateBackground(ctx);
+      _drawStudentInfoCard(ctx, report);
+
+      // رسم الجدول والحصول على الموضع النهائي له
+      final tableEndY = _drawObservationsTable(ctx, observations);
+
+      // رسم قسم التوقيع بناءً على الموضع الفعلي للجدول
+      _drawSignatureSection(ctx, tableEndY);
+
+      final filename = _generateFilename(report);
+      _downloadCanvas(canvas, filename);
+
+      print('✅ تم تصدير التقرير بنجاح');
+    } catch (e) {
+      print('❌ خطأ في تصدير التقرير: $e');
+      throw Exception('خطأ في تصدير تقرير الملاحظات: $e');
+    }
+  }
+
+  /// حساب ارتفاع صف واحد بناءً على محتوى النص الفعلي وقياسه
+  /// هذه الدالة أكثر دقة من التقدير السابق
+  static double _calculateRowHeight(html.CanvasRenderingContext2D ctx,
+      String text, double maxWidth, String columnKey) {
+    const double minRowHeight = 70.0;
+    // استخدام مسافة أكبر بين الأسطر للملاحظات فقط
+    final double lineHeight = columnKey == 'observations' ? 18.0 : 16.0;
+    const double verticalPadding = 14.0;
+
+    final lines = _wrapText(ctx, text, maxWidth);
+    final calculatedHeight = (lines.length * lineHeight) + verticalPadding;
+
+    return calculatedHeight > minRowHeight ? calculatedHeight : minRowHeight;
+  }
+
+  /// تحميل صورة الخلفية مع خلفية بديلة أنيقة
+  static Future<void> _loadTemplateBackground(
+      html.CanvasRenderingContext2D ctx) async {
+    try {
+      final templateImage = await WebTemplateLoader.loadTemplateImageWithRetry(
+        'assets/templates/temp.jpeg',
+      );
+      ctx.drawImageScaled(
+        templateImage,
+        0,
+        0,
+        _ReportTheme.pageWidth.toDouble(),
+        ctx.canvas.height!.toDouble(),
+      );
+    } catch (e) {
+      _drawStyledFallbackBackground(ctx);
+    }
+  }
+
+  /// رسم خلفية بديلة احترافية
+  static void _drawStyledFallbackBackground(html.CanvasRenderingContext2D ctx) {
+    final canvasHeight = ctx.canvas.height!;
+    final gradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+    gradient.addColorStop(0, '#FFFFFF');
+    gradient.addColorStop(1, '#F7F9FC');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, _ReportTheme.pageWidth, canvasHeight);
+  }
+
+  /// رسم بطاقة معلومات الطالب بتصميم احترافي
+  static void _drawStudentInfoCard(
+    html.CanvasRenderingContext2D ctx,
+    StudentObservationReportModel report,
+  ) {
+    final cardY =
+        _ReportTheme.templateHeaderHeight + _ReportTheme.contentStartMargin;
+    final formattedDate = _formatDate(report.createdAt);
+
+    // حساب موضع البطاقة مع إزاحة من اليسار
+    final cardX = _ReportTheme.studentInfoCardLeftMargin;
+
+    // خلفية البطاقة بلون أبيض نظيف
+    ctx.fillStyle = '#ffffffff';
+    _drawRoundedRect(ctx, cardX, cardY, _ReportTheme.studentInfoCardWidth,
+        _ReportTheme.studentInfoCardHeight, 6);
+    ctx.fill();
+
+    // إطار البطاقة بلون أزرق فاتح
+    ctx.strokeStyle = '#2C5282';
+    ctx.lineWidth = 2;
+    _drawRoundedRect(ctx, cardX, cardY, _ReportTheme.studentInfoCardWidth,
+        _ReportTheme.studentInfoCardHeight, 6);
+    ctx.stroke();
+
+    // تحسين عرض الصف والفصل
+    String className;
+    if (report.grade != null && report.educationLevel != null) {
+      // استخدام Helpers.getGradeArabic للحصول على اسم الصف الكامل
+      final gradeArabic =
+          Helpers.getGradeArabic(report.grade!, report.educationLevel!);
+      if (report.section != null) {
+        className = '$gradeArabic - ${report.section}';
+      } else {
+        className = gradeArabic;
+      }
+    } else if (report.grade != null) {
+      // إذا لم يكن هناك educationLevel، نستخدم رقم الصف فقط
+      if (report.section != null) {
+        className = 'الصف ${report.grade} - ${report.section}';
+      } else {
+        className = 'الصف ${report.grade}';
+      }
+    } else if (report.section != null) {
+      className = 'فصل ${report.section}';
+    } else {
+      // إذا لم يكن هناك صف أو فصل، نعرض "متعدد" بدلاً من "غير محدد"
+      className = 'متعدد';
+    }
+
+    // السطر الأول: اسم الطالب والصف والتاريخ
+    final topY = cardY + 15;
+    _drawStudentInfoLine(ctx, topY, ' اسم الطالب :', report.studentName,
+        'الصف:', className, 'التاريخ:', formattedDate, cardX, cardY);
+  }
+
+  /// رسم سطر معلومات الطالب بثلاث أعمدة في منتصف الحاوية
+  static void _drawStudentInfoLine(
+    html.CanvasRenderingContext2D ctx,
+    double y,
+    String label1,
+    String value1,
+    String label2,
+    String value2,
+    String label3,
+    String value3,
+    double cardX,
+    double cardY,
+  ) {
+    // حساب مواضع الأعمدة بناءً على عرض البطاقة الجديد
+    final cardRightX = cardX + _ReportTheme.studentInfoCardWidth;
+    final cardLeftX = cardX;
+    final cardCenterX = cardLeftX + (_ReportTheme.studentInfoCardWidth / 2);
+
+    // حساب مواضع الأعمدة الثلاثة بالتساوي مع مساحة أكبر لاسم الطالب
+    final column1X =
+        cardRightX - 100; // العمود الأول (اليمين) - اسم الطالب (زيادة المساحة)
+    final column2X = cardCenterX; // العمود الثاني (المنتصف) - الصف
+    final column3X = cardLeftX + 100; // العمود الثالث (اليسار) - التاريخ
+
+    // رسم خطوط فاصلة عمودية بين الأعمدة
+    ctx.strokeStyle = '#E0E7EF';
+    ctx.lineWidth = 1.5;
+
+    // خط فاصل بين العمود الأول والثاني
+    final divider1X = (column1X + column2X) / 2;
+    ctx.beginPath();
+    ctx.moveTo(divider1X, cardY + 10);
+    ctx.lineTo(divider1X, cardY + _ReportTheme.studentInfoCardHeight - 10);
+    ctx.stroke();
+
+    // خط فاصل بين العمود الثاني والثالث
+    final divider2X = (column2X + column3X) / 2;
+    ctx.beginPath();
+    ctx.moveTo(divider2X, cardY + 10);
+    ctx.lineTo(divider2X, cardY + _ReportTheme.studentInfoCardHeight - 10);
+    ctx.stroke();
+
+    // العمود الأول (اليمين) - اسم الطالب
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1976D2'; // لون أزرق للعنوان
+    ctx.font = 'bold 13px ${_ReportTheme.arabicFontFamily}';
+    ctx.fillText(label1, column1X, y);
+
+    ctx.fillStyle = '#000000'; // لون أسود للقيمة
+    ctx.font =
+        'bold 16px ${_ReportTheme.arabicFontFamily}'; // تقليل من 18 إلى 16
+    ctx.fillText(value1, column1X, y + 20);
+
+    // العمود الثاني (المنتصف) - الصف
+    ctx.fillStyle = '#1976D2'; // لون أزرق للعنوان
+    ctx.font = 'bold 13px ${_ReportTheme.arabicFontFamily}';
+    ctx.textAlign = 'center';
+    ctx.fillText(label2, column2X, y);
+
+    ctx.fillStyle = '#000000'; // لون أسود للقيمة
+    ctx.font =
+        'bold 16px ${_ReportTheme.arabicFontFamily}'; // تقليل من 18 إلى 16
+    ctx.fillText(value2, column2X, y + 20);
+
+    // العمود الثالث (اليسار) - التاريخ
+    ctx.fillStyle = '#1976D2'; // لون أزرق للعنوان
+    ctx.font = 'bold 13px ${_ReportTheme.arabicFontFamily}';
+    ctx.textAlign = 'center';
+    ctx.fillText(label3, column3X, y);
+
+    ctx.fillStyle = '#000000'; // لون أسود للقيمة
+    ctx.font =
+        'bold 16px ${_ReportTheme.arabicFontFamily}'; // تقليل من 18 إلى 16
+    ctx.fillText(value3, column3X, y + 20);
+  }
+
+  /// رسم الجدول بالكامل وإرجاع الموضع النهائي لأسفله
+  /// هذا يحل مشكلة تكرار حساب الارتفاع في قسم التوقيع
+  static double _drawObservationsTable(
+    html.CanvasRenderingContext2D ctx,
+    List<TeacherObservation> observations,
+  ) {
+    _drawTableHeader(ctx);
+    double currentY = _ReportTheme.tableStartY + _ReportTheme.tableHeaderHeight;
+
+    // حساب الارتفاع المتاح للصفوف
+    final availableHeight = _ReportTheme.pageHeight -
+        _ReportTheme.tableStartY -
+        _ReportTheme.tableHeaderHeight -
+        100; // مساحة للتوقيع والهامش السفلي
+
+    // --- المرحلة الأولى: حساب ارتفاع كل صف بدقة ---
+    final rowHeights = <double>[];
+    for (final observation in observations) {
+      // حساب أقصى ارتفاع مطلوب للصف بناءً على محتوى جميع الخلايا
+      double maxCellHeight = 0;
+      for (final column in _ReportTheme.tableColumns) {
+        final text = _extractCellData(observation, column.key);
+        final cellHeight =
+            _calculateRowHeight(ctx, text, column.width, column.key);
+        if (cellHeight > maxCellHeight) {
+          maxCellHeight = cellHeight;
+        }
+      }
+      rowHeights.add(maxCellHeight);
+    }
+
+    // --- المرحلة الثانية: تطبيق التحجيم إذا لزم الأمر ---
+    final totalRowsHeight = rowHeights.reduce((a, b) => a + b);
+    double scaleFactor = 1.0;
+    if (totalRowsHeight > availableHeight) {
+      scaleFactor = availableHeight / totalRowsHeight;
+    }
+
+    // --- المرحلة الثالثة: رسم الصفوف بالارتفاع النهائي ---
+    for (int i = 0; i < observations.length; i++) {
+      final scaledRowHeight = rowHeights[i] * scaleFactor;
+      _drawTableRow(ctx, observations[i], currentY, i.isEven, scaledRowHeight);
+      currentY += scaledRowHeight;
+    }
+
+    return currentY; // إرجاع الموضع النهائي للجدول
+  }
+
+  /// رسم رأس الجدول باستخدام حلقة لتقليل التكرار
+  static void _drawTableHeader(html.CanvasRenderingContext2D ctx) {
+    final headerY = _ReportTheme.tableStartY;
+
+    // خلفية الرأس
+    ctx.fillStyle = _ReportTheme.tableHeaderColor;
+    ctx.fillRect(_ReportTheme.contentMargin, headerY, _ReportTheme.contentWidth,
+        _ReportTheme.tableHeaderHeight);
+
+    // نصوص الرأس
+    ctx.fillStyle = _ReportTheme.headerTextColor;
+    ctx.font = 'bold 14px ${_ReportTheme.arabicFontFamily}';
+    ctx.textAlign = 'center';
+
+    for (final column in _ReportTheme.tableColumns) {
+      ctx.fillText(column.title, column.x, headerY + 25);
+    }
+
+    // رسم الفواصل العمودية
+    ctx.strokeStyle = _ReportTheme.tableBorderColor;
+    ctx.lineWidth = 1.5;
+    for (final column in _ReportTheme.tableColumns) {
+      if (column.key != 'subject') {
+        ctx.beginPath();
+        ctx.moveTo(column.x + (column.width / 2), headerY);
+        ctx.lineTo(column.x + (column.width / 2),
+            headerY + _ReportTheme.tableHeaderHeight);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /// رسم صف واحد في الجدول باستخدام حلقة عبر الأعمدة
+  static void _drawTableRow(
+    html.CanvasRenderingContext2D ctx,
+    TeacherObservation observation,
+    double y,
+    bool isEven,
+    double rowHeight,
+  ) {
+    // خلفية الصف
+    ctx.fillStyle =
+        isEven ? _ReportTheme.tableRowColorAlt : _ReportTheme.tableRowColor;
+    ctx.fillRect(
+        _ReportTheme.contentMargin, y, _ReportTheme.contentWidth, rowHeight);
+
+    // حدود الصف (أفقية)
+    ctx.strokeStyle = _ReportTheme.tableBorderColor;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(_ReportTheme.contentMargin, y + rowHeight);
+    ctx.lineTo(
+        _ReportTheme.pageWidth - _ReportTheme.contentMargin, y + rowHeight);
+    ctx.stroke();
+
+    // رسم محتوى كل خلية في الصف
+    ctx.fillStyle = _ReportTheme.primaryTextColor;
+    ctx.font = 'bold 12px Arial'; // استخدام Arial bold
+    ctx.textAlign = 'center';
+
+    for (final column in _ReportTheme.tableColumns) {
+      final text = _extractCellData(observation, column.key);
+      _drawCellContent(
+          ctx, column.x, y, column.width, rowHeight, text, column.key);
+    }
+  }
+
+  /// رسم قسم التوقيع بناءً على الموضع الذي يتم تمريره إليه
+  static void _drawSignatureSection(
+      html.CanvasRenderingContext2D ctx, double tableEndY) {
+    final sectionY = tableEndY + 20;
+
+    // خط فاصل
+    ctx.strokeStyle = _ReportTheme.primaryTextColor;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(_ReportTheme.contentMargin, sectionY);
+    ctx.lineTo(_ReportTheme.pageWidth - _ReportTheme.contentMargin, sectionY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // نص التوقيع
+    ctx.fillStyle = _ReportTheme.primaryTextColor;
+    ctx.font = 'bold 14px ${_ReportTheme.arabicFontFamily}';
+    ctx.textAlign = 'right';
+
+    // خط التوقيع
+    ctx.beginPath();
+    ctx.moveTo(_ReportTheme.pageWidth - 200, sectionY + 40);
+    ctx.lineTo(_ReportTheme.pageWidth - _ReportTheme.contentMargin - 20,
+        sectionY + 40);
+    ctx.stroke();
+
+    ctx.fillText(
+        'معتمد من مدير المدرسة',
+        _ReportTheme.pageWidth - _ReportTheme.contentMargin - 20,
+        sectionY + 60);
+  }
+
+  /// --- دوال مساعدة ---
+
+  /// دالة مساعدة لرسم محتوى خلية مع التفاف النص
+  static void _drawCellContent(html.CanvasRenderingContext2D ctx, double x,
+      double y, double width, double height, String text, String columnKey) {
+    // حفظ الإعدادات الحالية
+    ctx.save();
+
+    // تغيير حجم الخط للملاحظات فقط
+    if (columnKey == 'observations') {
+      ctx.font = 'bold 14px Arial'; // خط أكبر للملاحظات
+    }
+
+    final lines = _wrapText(ctx, text, width - 10);
+
+    // استخدام مسافة أكبر بين الأسطر للملاحظات فقط
+    final double lineHeight = columnKey == 'observations' ? 18.0 : 16.0;
+    const double topPadding = 12.0;
+    final maxLines = ((height - topPadding) / lineHeight).floor();
+
+    // تعيين اتجاه النص من اليمين لليسار للنصوص العربية
+    ctx.direction = 'rtl';
+
+    for (int i = 0; i < lines.length && i < maxLines; i++) {
+      ctx.fillText(lines[i], x, y + topPadding + (i * lineHeight));
+    }
+
+    // استعادة الإعدادات السابقة
+    ctx.restore();
+  }
+
+  /// دالة لاستخراج النص المناسب لكل خلية بناءً على مفتاح العمود
+  static String _extractCellData(TeacherObservation observation, String key) {
+    switch (key) {
+      case 'subject':
+        return observation.subject;
+      case 'observations':
+        return observation.observations?.isNotEmpty == true
+            ? observation.observations!
+            : 'لا توجد ملاحظات';
+      case 'teacherName':
+        return observation.teacherName;
+      case 'phoneNumber':
+        return observation.phoneNumber?.isNotEmpty == true
+            ? observation.phoneNumber!
+            : '-';
+      default:
+        return '';
+    }
+  }
+
+  static void _drawRoundedRect(html.CanvasRenderingContext2D ctx, double x,
+      double y, double width, double height, double radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  static List<String> _wrapText(
+      html.CanvasRenderingContext2D ctx, String text, double maxWidth) {
+    if (text.isEmpty) return [''];
+
+    final words = text.split(' ');
+    final lines = <String>[];
+    String currentLine = '';
+
+    for (final word in words) {
+      // التحقق من أن الكلمة نفسها ليست أطول من العرض المتاح
+      final wordMetrics = ctx.measureText(word);
+
+      if (wordMetrics.width! > maxWidth) {
+        // إذا كانت الكلمة أطول من العرض المتاح، نقسمها إلى أجزاء
+        if (currentLine.isNotEmpty) {
+          lines.add(currentLine);
+          currentLine = '';
+        }
+
+        // تقسيم الكلمة الطويلة إلى أجزاء
+        String remainingWord = word;
+        while (remainingWord.isNotEmpty) {
+          String chunk = '';
+          for (int i = 1; i <= remainingWord.length; i++) {
+            final testChunk = remainingWord.substring(0, i);
+            final chunkMetrics = ctx.measureText(testChunk);
+            if (chunkMetrics.width! <= maxWidth) {
+              chunk = testChunk;
+            } else {
+              break;
+            }
+          }
+
+          if (chunk.isEmpty) {
+            // إذا لم نتمكن من وضع حتى حرف واحد، نأخذ حرف واحد على الأقل
+            chunk = remainingWord.substring(0, 1);
+          }
+
+          lines.add(chunk);
+          remainingWord = remainingWord.substring(chunk.length);
+        }
+      } else {
+        // الكلمة عادية، نحاول إضافتها للسطر الحالي
+        final testLine = currentLine.isEmpty ? word : '$currentLine $word';
+        final metrics = ctx.measureText(testLine);
+
+        if (metrics.width! <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          if (currentLine.isNotEmpty) {
+            lines.add(currentLine);
+          }
+          currentLine = word;
+        }
+      }
+    }
+
+    if (currentLine.isNotEmpty) {
+      lines.add(currentLine);
+    }
+
+    return lines.isEmpty ? [''] : lines;
+  }
+
+  static String _formatDate(DateTime? date) {
+    if (date == null) return '';
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  static String _generateFilename(StudentObservationReportModel report) {
+    return 'تقرير_ملاحظة_${report.studentName}_${DateTime.now().millisecondsSinceEpoch}.png';
+  }
+
+  static void _downloadCanvas(html.CanvasElement canvas, String filename) {
+    canvas.toBlob().then((blob) {
+      final url = html.Url.createObjectUrl(blob);
+      html.AnchorElement(href: url)
+        ..setAttribute('download', filename)
+        ..click();
+      html.Url.revokeObjectUrl(url);
+    });
+  }
+}
+
+/// فئة داخلية لتجميع متغيرات التصميم والثوابت
+class _ReportTheme {
+  const _ReportTheme();
+
+  // الأبعاد
+  static const int pageWidth = 794;
+  static const int pageHeight = 1123;
+  static const double contentMargin = 30.0;
+  static const double contentWidth = pageWidth - (contentMargin * 2);
+  static const double contentStartMargin =
+      30.0; // زيادة المسافة لتنزيل الحاوية للأسفل
+  static const double studentInfoCardWidth =
+      630.0; // عرض حاوية بيانات الطالب (زيادة من 550 إلى 630)
+  static const double studentInfoCardLeftMargin =
+      110.0; // إزاحة البطاقة من اليسار (تقليل من 150 إلى 110 لتوسيط أفضل)
+  static const double templateHeaderHeight = 180.0;
+
+  // الخطوط
+  static const String arabicFontFamily =
+      'Tajawal, Cairo, "Segoe UI", Tahoma, Arial, sans-serif';
+
+  // الألوان
+  static const String primaryTextColor = '#1A1A1A';
+  static const String headerTextColor = '#FFFFFF';
+  static const String tableHeaderColor = '#2C5282';
+  static const String tableRowColor = '#FFFFFF';
+  static const String tableRowColorAlt = '#F8FAFB';
+  static const String tableBorderColor = '#E0E7EF';
+
+  // المسافات والارتفاعات
+  static const double studentInfoCardHeight =
+      65.0; // ارتفاع البطاقة (زيادة لتناسب النصوص الأكبر)
+  static const double contentSpacing = 130.0; // المسافة قبل الجدول
+  static const double tableHeaderHeight = 40.0;
+  static const double tableStartY = templateHeaderHeight +
+      contentStartMargin +
+      studentInfoCardHeight +
+      contentSpacing;
+
+  // --- تعريف الأعمدة بشكل مركزي وقابل للصيانة ---
+  // هذا هو التحسين الأهم، حيث يتم تعريف الجدول كله من هنا
+  static const List<ColumnConfig> tableColumns = [
+    // الترتيب من اليمين إلى اليسار
+    ColumnConfig(
+      key: 'subject',
+      title: 'المادة',
+      width: 150.0,
+      x: 720.0, // pageWidth - margin - (width/2)
+    ),
+    ColumnConfig(
+      key: 'observations',
+      title: 'الملاحظات',
+      width: 370.0,
+      x: 450.0, // المركز بين المادة واسم المعلم
+    ),
+    ColumnConfig(
+      key: 'teacherName',
+      title: 'اسم المعلم',
+      width: 130.0,
+      x: 200.0, // 519 - 350 - (130/2)
+    ),
+    ColumnConfig(
+      key: 'phoneNumber',
+      title: 'رقم الجوال',
+      width: 90.0,
+      x: 100.0, // 279 - 130 - (100/2)
+    ),
+  ];
+}
+
+/// فئة بسيطة لتعريف تكوين عمود في الجدول
+class ColumnConfig {
+  final String key;
+  final String title;
+  final double width;
+  final double x;
+
+  const ColumnConfig({
+    required this.key,
+    required this.title,
+    required this.width,
+    required this.x,
+  });
+}

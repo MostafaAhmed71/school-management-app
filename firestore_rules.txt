@@ -1,0 +1,33 @@
+// قواعد Firestore للمشروع الجديد
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // قواعد المستخدمين
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && 
+        resource.data.role in ['principal', 'deputy'] ||
+        request.auth.uid == userId;
+    }
+    
+    // قواعد الواجبات
+    match /homeworks/{homeworkId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // قواعد الخطط الأسبوعية
+    match /weekly_plans/{planId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // قواعد المواد
+    match /subjects/{subjectId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // قواعد الأقسام
+    match /sections/{sectionId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

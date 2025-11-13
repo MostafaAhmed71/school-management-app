@@ -1,0 +1,32 @@
+{
+  "templates": [
+    {
+      "name": "homework_template",
+      "path": "assets/templates/homework temp.jpeg",
+      "type": "homework",
+      "description": "قالب الواجبات المدرسية للمتوسط والثانوي",
+      "educationLevels": ["middle", "high"]
+    },
+    {
+      "name": "weekly_plan_template", 
+      "path": "assets/templates/plane temp.jpeg",
+      "type": "weekly_plan",
+      "description": "قالب الخطة الأسبوعية للمتوسط والثانوي",
+      "educationLevels": ["middle", "high"]
+    },
+    {
+      "name": "elementary_homework_template",
+      "path": "assets/templates/elementary_homework_temp.jpeg",
+      "type": "homework",
+      "description": "قالب الواجبات المدرسية للمرحلة الابتدائية - تصميم صديق للأطفال",
+      "educationLevels": ["elementary"]
+    },
+    {
+      "name": "elementary_weekly_plan_template",
+      "path": "assets/templates/elementary_weekly_plan_temp.jpeg",
+      "type": "weekly_plan",
+      "description": "قالب الخطة الأسبوعية للمرحلة الابتدائية - تصميم ملون ومبهج",
+      "educationLevels": ["elementary"]
+    }
+  ]
+}

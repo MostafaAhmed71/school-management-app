@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="مدارس نخبة الشمال الأهلية - منصة إدارة الواجبات والخطة الأسبوعية">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- منع تخزين الملفات الرئيسية في الكاش -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <!-- Arabic Language Support -->
+  <meta name="language" content="ar">
+  <meta name="dir" content="rtl">
+
+  <!-- Google Fonts for Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="مدارس نخبة الشمال">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="shortcut icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png"/>
+
+  <title>مدارس نخبة الشمال الأهلية - منصة إدارة الواجبات</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      direction: rtl;
+      text-align: right;
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* تحسينات للويب */
+    flt-glass-pane {
+      max-width: 1400px !important;
+      margin: 0 auto !important;
+      box-shadow: 0 0 30px rgba(0,0,0,0.1) !important;
+    }
+
+    /* تحسين عرض التطبيق على الشاشات الكبيرة */
+    @media (min-width: 1200px) {
+      flt-glass-pane {
+        max-width: 1200px !important;
+        border-radius: 12px !important;
+        margin-top: 20px !important;
+        margin-bottom: 20px !important;
+      }
+    }
+
+    @media (min-width: 800px) and (max-width: 1199px) {
+      flt-glass-pane {
+        max-width: 90% !important;
+        margin: 10px auto !important;
+      }
+    }
+
+    @media (max-width: 799px) {
+      flt-glass-pane {
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+    }
+
+    .loading {
+      color: #124586;
+      font-size: 18px;
+      text-align: center;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .loading::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
+
+    /* إخفاء scrollbar الأفقي */
+    html, body {
+      overflow-x: hidden;
+    }
+
+    /* تحسين الخطوط للعربية */
+    * {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    }
+  </style>
+
+  <script>
+    // تحميل الخط العربي قبل استخدام Canvas
+    if (document.fonts) {
+      document.fonts.ready.then(function() {
+        console.log('✅ Arabic fonts loaded successfully');
+      });
+    }
+  </script>
+</head>
+<body>
+  <div class="loading">جاري تحميل التطبيق</div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

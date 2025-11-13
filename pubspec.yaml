@@ -1,0 +1,112 @@
+name: school_management
+description: تطبيق إدارة الواجبات والخطة الأسبوعية للمدارس
+publish_to: 'none'
+version: 1.0.0+2
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Firebase
+  firebase_core: ^2.32.0
+  firebase_auth: ^4.20.0
+  cloud_firestore: ^4.17.5
+  firebase_remote_config: ^4.4.7
+  # google_sign_in: ^6.2.0  # Temporarily disabled
+  
+  # UI Components
+  cupertino_icons: ^1.0.2
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # Image Export
+  path_provider: ^2.1.5
+  share_plus: ^7.2.2
+  shared_preferences: ^2.5.3
+
+  # PDF Generation
+  pdf: ^3.10.7
+  
+  # Date & Time
+  table_calendar: ^3.0.9
+  
+  # UI Enhancements
+  flutter_spinkit: ^5.2.0
+  
+  # Validation
+  form_field_validator: ^1.1.0
+
+  # Image and PDF generation
+  screenshot: ^2.1.0
+
+  permission_handler: ^11.0.1
+
+  # JavaScript interop for web
+  js: ^0.6.7
+  
+  # URL Launcher for WhatsApp
+  url_launcher: ^6.2.0
+  firebase_storage: ^11.0.10
+  
+  # HTTP requests for file upload
+  http: ^1.2.0
+  
+  # Local Notifications
+  flutter_local_notifications: ^17.2.3
+  
+  # App Info
+  package_info_plus: ^8.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/templates/
+    - assets/fonts/
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Cairo-Black.ttf
+          weight: 900
+
+# إعدادات أيقونة التطبيق
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: false  # iOS غير مدعوم في هذا المشروع
+  image_path: "assets/images/logo.jpeg"
+  min_sdk_android: 21
+  web:
+    generate: true
+    image_path: "assets/images/logo.jpeg"
+    background_color: "#124586"
+    theme_color: "#124586"
+  windows:
+    generate: false
+  macos:
+    generate: false
